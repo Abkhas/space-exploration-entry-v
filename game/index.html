@@ -1,0 +1,42 @@
+<!doctype html>
+<!--
+THE HOLLOW SUN — a space exploration game.
+Captain Dara Ivers flies the chart-runner SV APHELION through the KAIROS
+system — five worlds in decaying orbits around the black hole KAIROS —
+lighting the system's RELAYS so the convoy waiting at the far world IBIS
+has a way out before THE SURGE, the accretion disk's flare front, eats
+the system. The hole is a hollow sun: a black disk with a blazing band
+and twin jets, and everything in the system is falling toward it.
+FEATURES: piloted ship (WASD thrust + drift) on a five-world star map
+around a black hole; two lanes per leg drawn ON the map — the inner lane
+skims the hole (0 FUEL, +1 DAY, TIDE +20) and the outer lane flies wide
+(FUEL, +0 DAYS, TIDE −6) — so FUEL and DAYS are the same decision; a
+scan that finds the eel-road and re-prices every outer leg −4 FUEL on
+their arcs; tide-eels to follow (never escort) along the accretion
+stream; DIVE THE DISK — a gamble through the band itself (0 FUEL,
+HULL −10, TIDE +18, 1 DAY); THE SURGE eating worlds as it advances;
+a photon-ring dive view with a big TIDE gauge; a discovery log, a
+resource strip, and a win state at IBIS.
+CONTROLS: WASD thrust · 1-5 select · I inner lane · O outer lane ·
+ENTER fly · SPACE scan · D dive the disk · R restart.
+No network: every file this page loads lives under game/.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Hollow Sun</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #07030d; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  /* Read aloud, never shown: the status line screen readers announce. */
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="The Hollow Sun: fly the two lanes around the black hole Kairos and light the relays so the convoy at Ibis can escape the Surge"></canvas>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
