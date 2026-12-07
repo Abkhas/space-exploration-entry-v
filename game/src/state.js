@@ -10,11 +10,22 @@ export const START = {
   days: 6, day: 1, tide: 12, relays: 0, relaysMax: 5, worlds: 0, worldsMax: 5,
   at: 'ORIEL', eelRoad: false, scanned: false, dove: false,
   mode: 'map', won: false, caught: false, lost: false,
+  surge: 165, talisEaten: false,
   log: [
     'DAY 1 — PYRE is gone. THE SURGE took it at dawn.',
     'Five relays to light. IBIS or nothing.',
   ],
 };
+
+// Derived fields, kept on every state the sim returns so the live game
+// and the staged shots read the same numbers: the Surge's radius and
+// whether it has reached TALIS. (Round-3 catch: flyLeg/scan/diveDisk
+// never set them, so live play left talisEaten undefined and drew TALIS
+// lit under its own EATEN husk — the staged shots were right, the live
+// frames were not.)
+function derive(s) {
+  return { ...s, surge: surgeRadius(s), talisEaten: talisEaten(s) };
+}
 
 // The pinch, printed on the map under the next destination — one line,
 // computed from the live state, never typed by hand:
@@ -43,14 +54,14 @@ export function nextLeg(st) { return legFrom(st.at); }
 // ---- one fly step: pure, returns a fresh state + what happened ----
 export function flyLeg(st, leg, lane) {
   const s = { ...st, log: [...st.log] };
-  if (s.mode !== 'map') return { state: s, ok: false, why: 'NOT FLYING NOW.' };
-  if (leg.detour) return { state: s, ok: false, why: 'THE EEL RUN IS A DETOUR — THE CONVOY NEEDS THE CHAIN.' };
-  if (leg.from !== s.at) return { state: s, ok: false, why: `FLY THE CHAIN — NEXT IS ${nextLeg(s) ? nextLeg(s).to : 'IBIS'}.` };
+  if (s.mode !== 'map') return { state: derive(s), ok: false, why: 'NOT FLYING NOW.' };
+  if (leg.detour) return { state: derive(s), ok: false, why: 'THE EEL RUN IS A DETOUR — THE CONVOY NEEDS THE CHAIN.' };
+  if (leg.from !== s.at) return { state: derive(s), ok: false, why: `FLY THE CHAIN — NEXT IS ${nextLeg(s) ? nextLeg(s).to : 'IBIS'}.` };
   if (lane === 'outer') {
     const cost = legOuter(leg, s.eelRoad);
     if (s.fuel < cost) {
       s.log.push(`NOT ENOUGH FUEL for ${leg.to} (${cost}).`);
-      return { state: s, ok: false, why: 'NOT ENOUGH FUEL.' };
+      return { state: derive(s), ok: false, why: 'NOT ENOUGH FUEL.' };
     }
     s.fuel -= cost;
     s.days -= 1;
@@ -58,7 +69,7 @@ export function flyLeg(st, leg, lane) {
   } else {
     if (s.days < 2) {
       s.log.push(`NOT ENOUGH DAYS to skim the hole.`);
-      return { state: s, ok: false, why: 'NOT ENOUGH DAYS.' };
+      return { state: derive(s), ok: false, why: 'NOT ENOUGH DAYS.' };
     }
     s.days -= 2; // 1 travel day + 1 extra day in the deep well
     s.tide += innerTide(s.eelRoad);
@@ -71,48 +82,48 @@ export function flyLeg(st, leg, lane) {
   if (s.tide >= 90) {
     s.caught = true; s.lost = true;
     s.log.push('THE TIDE TOOK US — CAUGHT AT 90.');
-    return { state: s, ok: true, why: 'CAUGHT.' };
+    return { state: derive(s), ok: true, why: 'CAUGHT.' };
   }
   if (leg.to === 'IBIS' && s.relays >= 4) {
     s.won = true; s.mode = 'arrival';
     s.log.push('4 RELAYS LIT — THE CONVOY HAS THE WAY OUT.');
     s.log.push('THE SURGE TAKES TALIS AT DUSK — WE ARE ALREADY GONE.');
     s.log.push('IBIS LIGHTS UP. SV APHELION IS HOME.');
-    return { state: s, ok: true, why: 'WON.' };
+    return { state: derive(s), ok: true, why: 'WON.' };
   }
   if (s.days <= 0) {
     s.lost = true;
     s.log.push('THE CONVOY IS GONE — THE DAYS RAN OUT.');
-    return { state: s, ok: true, why: 'OUT OF DAYS.' };
+    return { state: derive(s), ok: true, why: 'OUT OF DAYS.' };
   }
-  return { state: s, ok: true, why: 'FLOWN.' };
+  return { state: derive(s), ok: true, why: 'FLOWN.' };
 }
 
 // ---- the scan: only at CORVO, only once — it finds the eel-road ----
 export function scan(st) {
   const s = { ...st, log: [...st.log] };
-  if (s.mode !== 'map') return { state: s, ok: false, why: 'NOT SCANNING NOW.' };
+  if (s.mode !== 'map') return { state: derive(s), ok: false, why: 'NOT SCANNING NOW.' };
   if (s.scanned) {
     s.log.push('THE EEL-ROAD IS ALREADY CHARTED.');
-    return { state: s, ok: false, why: 'ALREADY CHARTED.' };
+    return { state: derive(s), ok: false, why: 'ALREADY CHARTED.' };
   }
   if (s.at !== 'CORVO') {
     s.log.push('NOTHING TO SCAN HERE — THE EEL-RUN IS AT CORVO.');
-    return { state: s, ok: false, why: 'NOTHING HERE.' };
+    return { state: derive(s), ok: false, why: 'NOTHING HERE.' };
   }
   s.scanned = true; s.eelRoad = true; s.mode = 'scan';
   s.log.push('DAY 2 — THE EELS SHOW THE CALM WATER. OUTER LEGS −4 FUEL.');
   s.log.push("THE SURGE CROSSES PYRE'S ORBIT.");
-  return { state: s, ok: true, why: 'EEL-ROAD FOUND.' };
+  return { state: derive(s), ok: true, why: 'EEL-ROAD FOUND.' };
 }
 
 // ---- DIVE THE DISK: SEREN -> TALIS through the band itself ----
 export function diveDisk(st) {
   const s = { ...st, log: [...st.log] };
-  if (s.mode !== 'map') return { state: s, ok: false, why: 'NOT DIVING NOW.' };
+  if (s.mode !== 'map') return { state: derive(s), ok: false, why: 'NOT DIVING NOW.' };
   if (s.at !== 'SEREN' || s.dove) {
     s.log.push('THE DISK IS BEHIND US — THE DIVE RUNS SEREN TO TALIS.');
-    return { state: s, ok: false, why: 'NO DIVE HERE.' };
+    return { state: derive(s), ok: false, why: 'NO DIVE HERE.' };
   }
   s.dove = true;
   const hullBefore = s.hull, tideBefore = s.tide;
@@ -126,7 +137,7 @@ export function diveDisk(st) {
   s.log.push(`DIVE THE DISK — HULL ${hullBefore} → ${s.hull}, TIDE ${tideBefore} → ${s.tide}.`);
   if (s.tide >= 90) { s.caught = true; s.lost = true; s.log.push('THE TIDE TOOK US — CAUGHT AT 90.'); }
   if (s.days <= 0 && !s.won) { s.lost = true; s.log.push('THE CONVOY IS GONE — THE DAYS RAN OUT.'); }
-  return { state: s, ok: true, why: 'DIVED.' };
+  return { state: derive(s), ok: true, why: 'DIVED.' };
 }
 
 // ---- the four staged shots: one save, played forward, no reverts ----
